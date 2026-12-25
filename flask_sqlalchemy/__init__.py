@@ -22,6 +22,7 @@ from ._compat import itervalues, string_types, xrange
 from .model import DefaultMeta
 from .model import Model
 from . import utils
+from typing import Any, cast
 
 try:
     from sqlalchemy.orm import declarative_base
@@ -109,13 +110,12 @@ def _wrap_with_default_query_class(fn, cls):
 
 def _include_sqlalchemy(obj, cls):
     for module in sqlalchemy, sqlalchemy.orm:
-        for key in module.__all__:
+        for key in [_n for _n in dir(module) if not _n.startswith("_") and type(getattr(module, _n)).__name__ != "module"]:
             if not hasattr(obj, key):
                 setattr(obj, key, getattr(module, key))
     # Note: obj.Table does not attempt to be a SQLAlchemy Table class.
     obj.Table = _make_table(obj)
     obj.relationship = _wrap_with_default_query_class(obj.relationship, cls)
-    obj.relation = _wrap_with_default_query_class(obj.relation, cls)
     obj.dynamic_loader = _wrap_with_default_query_class(obj.dynamic_loader, cls)
     obj.event = event
 
@@ -202,7 +202,7 @@ class SignallingSession(SessionBase):
             if bind_key is not None:
                 state = get_state(self.app)
                 return state.db.get_engine(self.app, bind=bind_key)
-        return SessionBase.get_bind(self, mapper, clause)
+        return SessionBase.get_bind(self, mapper, clause=clause)
 
 
 class _SessionSignalEvents(object):
@@ -457,7 +457,7 @@ class BaseQuery(orm.Query):
     def get_or_404(self, ident, description=None):
         """Like :meth:`get` but aborts with 404 if not found instead of returning ``None``."""
 
-        rv = self.get(ident)
+        rv = self.session.get(cast(Any, self.column_descriptions[0]["entity"]), ident)
         if rv is None:
             abort(404, description=description)
         return rv

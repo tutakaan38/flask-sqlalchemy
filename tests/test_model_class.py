@@ -1,11 +1,12 @@
 # coding=utf8
 import pytest
 from sqlalchemy.exc import InvalidRequestError
-from sqlalchemy.ext.declarative import DeclarativeMeta, declarative_base
+from sqlalchemy.ext.declarative import DeclarativeMeta
 
 import flask_sqlalchemy as fsa
 from flask_sqlalchemy._compat import to_str
 from flask_sqlalchemy.model import BindMetaMixin
+from sqlalchemy.orm import declarative_base
 
 
 def test_custom_model_class():
